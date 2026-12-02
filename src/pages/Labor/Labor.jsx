@@ -117,7 +117,7 @@ function Labor() {
         { title: 'Город', dataIndex: 'city', sorter: (a, b) => a.city.localeCompare(b.city) },
         { title: 'Регион', dataIndex: 'region', responsive: ['xl'] },
         ...METRICS.map((m) => ({
-            title: <Tooltip title={m.help}>{m.short}</Tooltip>,
+            title: m.id.startsWith('hhi') ? <Tooltip title={m.help}>{m.short}</Tooltip> : m.short,
             dataIndex: m.id,
             align: 'right',
             defaultSortOrder: m.id === 'vacancies' ? 'descend' : undefined,
