@@ -1,11 +1,18 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { MapContainer, TileLayer, CircleMarker, Tooltip as MapTooltip } from 'react-leaflet'
-import { Select, Table, Typography, Descriptions, Empty } from 'antd'
+import {
+    MapContainer,
+    TileLayer,
+    CircleMarker,
+    GeoJSON,
+    Tooltip as MapTooltip,
+} from 'react-leaflet'
+import { Select, Table, Typography, Descriptions, Empty, Input, Tooltip } from 'antd'
 import { Bar } from '@ant-design/plots'
 import chroma from 'chroma-js'
 import Style from './Style'
 import { DATA_URL } from '../../constants'
 import { convertNumber } from '../../utils/CommonConverter'
+import regionsBorders from '../../regionsBorders/allRegions.json'
 
 const { Text } = Typography
 
@@ -18,28 +25,32 @@ const NO_DATA_COLOR = 'rgba(0,0,0,0.35)'
 const METRICS = [
     {
         id: 'vacancies',
+        short: 'Вакансии',
         title: 'Вакансии (креативные специальности)',
         postfix: 'вак.',
         log: true,
-        help: 'Число вакансий по 24 креативным специальностям за 2023 год. Цвет — по логарифмической шкале, так как крупнейшие города сильно выделяются.',
+        help: 'число вакансий по 24 креативным специальностям за 2023 г. Цвет на карте — по логарифмической шкале, так как крупнейшие города сильно выделяются.',
     },
     {
         id: 'salary',
+        short: 'Медианная заработная плата',
         title: 'Медианная заработная плата',
         postfix: '₽',
-        help: 'Медианные зарплаты по специальностям, усреднённые по числу вакансий (где зарплата указана).',
+        help: 'медианные зарплаты по специальностям, усреднённые по числу вакансий (где зарплата указана).',
     },
     {
         id: 'hhivac',
+        short: 'HHIvac',
         title: 'HHIvac — концентрация вакансий по специальностям',
         postfix: '',
-        help: 'Индекс Херфиндаля — Хиршмана по числу вакансий: Σ Vᵢ² / (Σ Vᵢ)², где Vᵢ — число вакансий специальности i. От 0 до 1: чем выше, тем сильнее вакансии сосредоточены в нескольких специальностях.',
+        help: 'индекс Херфиндаля — Хиршмана по вакансиям (vacancies): Σ Vᵢ² / (Σ Vᵢ)², где Vᵢ — число вакансий специальности i. От 0 до 1: чем выше, тем сильнее вакансии города сосредоточены в нескольких специальностях.',
     },
     {
         id: 'hhimv',
+        short: 'HHImv',
         title: 'HHImv — концентрация оплаты труда по специальностям',
         postfix: '',
-        help: 'Индекс Херфиндаля — Хиршмана с весом «медианная зарплата × число вакансий»: Σ (Mᵢ·Vᵢ)² / (Σ Mᵢ·Vᵢ)². От 0 до 1: чем выше, тем сильнее оплата сосредоточена в нескольких специальностях.',
+        help: 'индекс Херфиндаля — Хиршмана по оплате труда (M·V — медианная зарплата × число вакансий): Σ (Mᵢ·Vᵢ)² / (Σ Mᵢ·Vᵢ)², где Mᵢ — медианная зарплата специальности i. От 0 до 1: чем выше, тем сильнее оплата сосредоточена в нескольких специальностях.',
     },
 ]
 
@@ -68,6 +79,7 @@ function Labor() {
     const [metricId, setMetricId] = useState('vacancies')
     const [region, setRegion] = useState('all')
     const [selected, setSelected] = useState(null)
+    const [search, setSearch] = useState('')
 
     useEffect(() => {
         fetch(`${DATA_URL}/labor/market.json`)
@@ -90,6 +102,10 @@ function Labor() {
         () => cities.filter((c) => region === 'all' || c.region === region),
         [cities, region]
     )
+    const searched = useMemo(() => {
+        const query = search.trim().toLowerCase()
+        return query ? filtered.filter((c) => c.city.toLowerCase().includes(query)) : filtered
+    }, [filtered, search])
     const { min, max } = useMemo(() => {
         const values = filtered.map((c) => c[metricId]).filter(hasValue)
         return { min: Math.min(...values), max: Math.max(...values) }
@@ -101,9 +117,7 @@ function Labor() {
         { title: 'Город', dataIndex: 'city', sorter: (a, b) => a.city.localeCompare(b.city) },
         { title: 'Регион', dataIndex: 'region', responsive: ['xl'] },
         ...METRICS.map((m) => ({
-            title: m.id.startsWith('hhi')
-                ? m.id.toUpperCase().replace('VAC', 'vac').replace('MV', 'mv')
-                : m.title.split(' (')[0],
+            title: <Tooltip title={m.help}>{m.short}</Tooltip>,
             dataIndex: m.id,
             align: 'right',
             defaultSortOrder: m.id === 'vacancies' ? 'descend' : undefined,
@@ -118,11 +132,7 @@ function Labor() {
     return (
         <div style={Style.page}>
             <div style={Style.description}>
-                <Text>
-                    Рынок труда креативных специальностей: {data.period}. 24 специальности,{' '}
-                    {cities.length} городов. Размер круга на карте — число вакансий, цвет —
-                    выбранный показатель.
-                </Text>
+                <Text>Рынок труда креативных специальностей за 2023 г.</Text>
             </div>
             <div style={Style.filters}>
                 <Text style={Style.label}>Показатель:</Text>
@@ -144,7 +154,16 @@ function Labor() {
                 />
             </div>
             <div style={Style.description}>
-                <Text type='secondary'>{metric.help}</Text>
+                <Text type='secondary'>
+                    Размер круга на карте — число вакансий, цвет — выбранный показатель.
+                </Text>
+                <ul style={Style.decoding}>
+                    {METRICS.map((m) => (
+                        <li key={m.id}>
+                            <Text strong>{m.short}</Text> — <Text type='secondary'>{m.help}</Text>
+                        </li>
+                    ))}
+                </ul>
             </div>
             <MapContainer
                 center={[57, 75]}
@@ -157,6 +176,11 @@ function Labor() {
                 <TileLayer
                     url='https://tile.openstreetmap.org/{z}/{x}/{y}.png'
                     attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                />
+                <GeoJSON
+                    data={regionsBorders}
+                    interactive={false}
+                    style={{ color: '#d4380d', weight: 2, opacity: 0.9, fillOpacity: 0 }}
                 />
                 {filtered
                     .filter((c) => hasValue(c.latitude))
@@ -196,10 +220,17 @@ function Labor() {
             <div style={Style.columns}>
                 <div style={Style.ranking}>
                     <h3 style={Style.cardTitle}>Города</h3>
+                    <Input.Search
+                        allowClear
+                        placeholder='Найти город'
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        style={Style.search}
+                    />
                     <Table
                         size='small'
                         rowKey='city'
-                        dataSource={filtered}
+                        dataSource={searched}
                         columns={columns}
                         pagination={{ pageSize: 10, showSizeChanger: false }}
                         onRow={(row) => ({
