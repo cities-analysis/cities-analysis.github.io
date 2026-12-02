@@ -6,7 +6,7 @@ import {
     GeoJSON,
     Tooltip as MapTooltip,
 } from 'react-leaflet'
-import { Select, Table, Typography, Descriptions, Empty, Input, Tooltip } from 'antd'
+import { Select, Table, Typography, Descriptions, Empty, Input } from 'antd'
 import { Bar } from '@ant-design/plots'
 import chroma from 'chroma-js'
 import Style from './Style'
@@ -117,7 +117,7 @@ function Labor() {
         { title: 'Город', dataIndex: 'city', sorter: (a, b) => a.city.localeCompare(b.city) },
         { title: 'Регион', dataIndex: 'region', responsive: ['xl'] },
         ...METRICS.map((m) => ({
-            title: m.id.startsWith('hhi') ? <Tooltip title={m.help}>{m.short}</Tooltip> : m.short,
+            title: m.short,
             dataIndex: m.id,
             align: 'right',
             defaultSortOrder: m.id === 'vacancies' ? 'descend' : undefined,
