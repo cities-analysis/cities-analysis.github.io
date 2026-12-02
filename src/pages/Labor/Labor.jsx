@@ -40,15 +40,15 @@ const METRICS = [
     },
     {
         id: 'hhivac',
-        short: 'HHIvac',
-        title: 'HHIvac — концентрация вакансий по специальностям',
+        short: 'HHI (Вакансии креативных индустрий)',
+        title: 'HHI (Вакансии креативных индустрий)',
         postfix: '',
         help: 'индекс Херфиндаля — Хиршмана по вакансиям (vacancies): Σ Vᵢ² / (Σ Vᵢ)², где Vᵢ — число вакансий специальности i. От 0 до 1: чем выше, тем сильнее вакансии города сосредоточены в нескольких специальностях.',
     },
     {
         id: 'hhimv',
-        short: 'HHImv',
-        title: 'HHImv — концентрация оплаты труда по специальностям',
+        short: 'HHI (Оплата труда креативных индустрий)',
+        title: 'HHI (Оплата труда креативных индустрий)',
         postfix: '',
         help: 'индекс Херфиндаля — Хиршмана по оплате труда (M·V — медианная зарплата × число вакансий): Σ (Mᵢ·Vᵢ)² / (Σ Mᵢ·Vᵢ)², где Mᵢ — медианная зарплата специальности i. От 0 до 1: чем выше, тем сильнее оплата сосредоточена в нескольких специальностях.',
     },
@@ -157,13 +157,6 @@ function Labor() {
                 <Text type='secondary'>
                     Размер круга на карте — число вакансий, цвет — выбранный показатель.
                 </Text>
-                <ul style={Style.decoding}>
-                    {METRICS.map((m) => (
-                        <li key={m.id}>
-                            <Text strong>{m.short}</Text> — <Text type='secondary'>{m.help}</Text>
-                        </li>
-                    ))}
-                </ul>
             </div>
             <MapContainer
                 center={[57, 75]}
@@ -250,7 +243,7 @@ function Labor() {
                             </h3>
                             <Descriptions size='small' column={2} bordered>
                                 {METRICS.map((m) => (
-                                    <Descriptions.Item key={m.id} label={m.title.split(' — ')[0]}>
+                                    <Descriptions.Item key={m.id} label={m.short}>
                                         {format(current[m.id], m)}
                                     </Descriptions.Item>
                                 ))}

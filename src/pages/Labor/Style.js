@@ -20,11 +20,6 @@ const Style = {
         marginBottom: '12px',
         maxWidth: 1100,
     },
-    decoding: {
-        margin: '6px 0 0',
-        paddingLeft: 20,
-        maxWidth: 1100,
-    },
     search: {
         marginBottom: 8,
         maxWidth: 320,
