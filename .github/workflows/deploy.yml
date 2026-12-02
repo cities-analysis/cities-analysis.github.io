@@ -28,7 +28,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install pandas
+      - run: pip install pandas openpyxl
       - name: Build static data from private CSV files
         run: python scripts/build_data.py private-data
       - uses: actions/setup-node@v4

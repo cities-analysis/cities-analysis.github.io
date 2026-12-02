@@ -9,6 +9,7 @@ import { URL as HomeURL } from '../../pages/Home/Home'
 // import { URL as AnalysisURL } from '../../pages/Analysis/Analysis'
 import { URL as ChartsURL } from '../../pages/Charts/Charts'
 import { URL as CI_URL } from '../../pages/CI/CI'
+import { URL as LaborURL } from '../../pages/Labor/Labor'
 import { URL as MapURL } from '../../pages/Map/Map'
 import { URL as NewMapURL } from '../../pages/NewMap/NewMap'
 /* eslint-disable-next-line import/named */
@@ -22,11 +23,13 @@ class Header extends Component {
             isChartsHovered: false,
             // isAnalysisHovered: false,
             isCIHovered: false,
+            isLaborHovered: false,
             isMapActive: false,
             isNewMapActive: false,
             isChartsActive: false,
             // isAnalysisActive: false,
             isCIActive: false,
+            isLaborActive: false,
         }
     }
 
@@ -52,6 +55,7 @@ class Header extends Component {
                 isChartsActive: false,
                 // isAnalysisActive: false,
                 isCIActive: false,
+                isLaborActive: false,
             })
         } else {
             this.setState({
@@ -60,6 +64,7 @@ class Header extends Component {
                 isChartsActive: currentPath.some((path) => path === ChartsURL),
                 // isAnalysisActive: currentPath.some((path) => path === AnalysisURL),
                 isCIActive: currentPath.some((path) => path === CI_URL),
+                isLaborActive: currentPath.some((path) => path === LaborURL),
             })
         }
     }
@@ -145,6 +150,21 @@ class Header extends Component {
                     <LinkDiv to={CI_URL}>
                         <a style={Style.text} href={CI_URL}>
                             Дашборды креативных индустрий
+                        </a>
+                    </LinkDiv>
+                </div>
+                <div
+                    style={
+                        this.state.isLaborHovered || this.state.isLaborActive
+                            ? Style.buttonHovered
+                            : Style.button
+                    }
+                    onMouseEnter={() => this.setState({ isLaborHovered: true })}
+                    onMouseLeave={() => this.setState({ isLaborHovered: false })}
+                >
+                    <LinkDiv to={LaborURL}>
+                        <a style={Style.text} href={LaborURL}>
+                            Рынок труда
                         </a>
                     </LinkDiv>
                 </div>

@@ -189,6 +189,69 @@ def build_ci_info(ci_df, common_df, categories, city):
     return result
 
 
+def build_labor():
+    """Рынок труда: вакансии по креативным специальностям (файл «Вакансии для БД.xlsx», срез 2023, календарный).
+
+    HHIvac / HHImv берутся из файла как есть (одно значение на город); пропуски остаются null.
+    Медианная зарплата города — средневзвешенная по числу вакансий медиана по специальностям (где зарплата указана).
+    """
+    path = UPLOAD / 'Вакансии для БД.xlsx'
+    if not path.exists():
+        print('Нет файла вакансий, раздел «Рынок труда» пропущен')
+        return
+    df = pd.read_excel(path, sheet_name=0)
+    cities = {}
+    for row in df.itertuples(index=False):
+        city = row[df.columns.get_loc('Наименование_База')]
+        item = cities.setdefault(city, {
+            'city': city, 'region': row[df.columns.get_loc('Регион')], 'period': row[0],
+            'hhivac': None, 'hhimv': None, 'specialties': {},
+        })
+        get = lambda name: clean_null(row[df.columns.get_loc(name)])
+        for key, col in (('hhivac', 'HHIvac'), ('hhimv', 'HHImv')):
+            if item[key] is None:
+                item[key] = get(col)
+        spec = item['specialties'].setdefault(get('Специальность'), {
+            'name': get('Специальность'), 'vacancies': 0, 'salary_sum': 0.0, 'salary_weight': 0,
+            'experience': get('Опты работы (модальный)'), 'employer': get('Крупнейший работодатель'),
+            'schedule': get('График работы (модальный)'), 'best': -1,
+        })
+        vacancies = int(get('Вакансий всего') or 0)
+        salary = get('Медианная заработная плата')
+        # несколько населённых пунктов одного города: суммируем вакансии, зарплату усредняем по вакансиям
+        if salary:
+            spec['salary_sum'] += salary * vacancies
+            spec['salary_weight'] += vacancies
+        if vacancies > spec['best']:  # атрибуты берём из самой крупной строки
+            spec.update(best=vacancies, experience=get('Опты работы (модальный)'),
+                        employer=get('Крупнейший работодатель'), schedule=get('График работы (модальный)'))
+        spec['vacancies'] += vacancies
+    result = []
+    for city, item in sorted(cities.items()):
+        specs = []
+        for spec in sorted(item['specialties'].values(), key=lambda x: -x['vacancies']):
+            weight = spec.pop('salary_weight')
+            total = spec.pop('salary_sum')
+            spec.pop('best')
+            spec['salary'] = round(total / weight) if weight else None
+            specs.append(spec)
+        total = sum(x['vacancies'] for x in specs)
+        paid = [x for x in specs if x['salary']]
+        weight = sum(x['vacancies'] for x in paid)
+        coords = CITY_COORDS.get(city)
+        result.append({
+            'city': city, 'region': item['region'],
+            'latitude': coords['latitude'] if coords else None,
+            'longitude': coords['longitude'] if coords else None,
+            'vacancies': total,
+            'salary': round(sum(x['salary'] * x['vacancies'] for x in paid) / weight) if weight else None,
+            'hhivac': item['hhivac'], 'hhimv': item['hhimv'], 'specialties': specs,
+        })
+    dump('labor/market.json', {'period': df.iloc[0, 0], 'cities': result})
+    missing = [r['city'] for r in result if r['latitude'] is None]
+    print('Рынок труда:', len(result), 'городов; без координат:', missing)
+
+
 def main():
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -284,6 +347,7 @@ def main():
                 dump(f'ci/{version}/{folder}/{city}.json',
                      {'ci_calculations': build_ci_info(ci_city, common_by_city.get(city, cities_ix.iloc[0:0]), categories, city)})
 
+    build_labor()
     print('Готово:', sum(1 for _ in OUT.rglob('*.json')), 'файлов в', OUT)
 
 
