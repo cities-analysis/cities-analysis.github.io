@@ -6,7 +6,7 @@ import {
     GeoJSON,
     Tooltip as MapTooltip,
 } from 'react-leaflet'
-import { Select, Table, Typography, Descriptions, Empty, Input } from 'antd'
+import { Select, Table, Typography, Descriptions, Empty, Input, Tooltip } from 'antd'
 import { Bar } from '@ant-design/plots'
 import chroma from 'chroma-js'
 import Style from './Style'
@@ -50,7 +50,7 @@ const METRICS = [
         short: 'HHI (Оплата труда креативных индустрий)',
         title: 'HHI (Оплата труда креативных индустрий)',
         postfix: '',
-        help: 'индекс Херфиндаля — Хиршмана по оплате труда (M·V — медианная зарплата × число вакансий): Σ (Mᵢ·Vᵢ)² / (Σ Mᵢ·Vᵢ)², где Mᵢ — медианная зарплата специальности i. От 0 до 1: чем выше, тем сильнее оплата сосредоточена в нескольких специальностях.',
+        help: 'индекс Херфиндаля — Хиршмана по оплате труда (M·V — медианная зарплата × число вакансий): Σ (Mᵢ·Vᵢ)² / (Σ Mᵢ·Vᵢ)², где Mᵢ — медианная зарплата специальности i.',
     },
 ]
 
@@ -117,7 +117,7 @@ function Labor() {
         { title: 'Город', dataIndex: 'city', sorter: (a, b) => a.city.localeCompare(b.city) },
         { title: 'Регион', dataIndex: 'region', responsive: ['xl'] },
         ...METRICS.map((m) => ({
-            title: m.short,
+            title: m.id.startsWith('hhi') ? <Tooltip title={m.help}>{m.short}</Tooltip> : m.short,
             dataIndex: m.id,
             align: 'right',
             defaultSortOrder: m.id === 'vacancies' ? 'descend' : undefined,
